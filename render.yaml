@@ -1,0 +1,45 @@
+# Render Blueprint: deploys the FactoryOS API and web app.
+# Render dashboard -> New -> Blueprint -> pick this repository.
+services:
+  - type: web
+    name: factoryos-api
+    runtime: node
+    region: singapore
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # Supabase "Session pooler" connection string
+      - key: DATABASE_SSL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 12h
+      - key: CORS_ORIGIN
+        sync: false # the factoryos-web URL, e.g. https://factoryos-web.onrender.com
+      - key: FACTORY_TIMEZONE
+        value: Asia/Karachi
+
+  - type: web
+    name: factoryos-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci --include=dev && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false # the factoryos-api URL, e.g. https://factoryos-api.onrender.com
+      - key: VITE_FACTORY_TIMEZONE
+        value: Asia/Karachi
